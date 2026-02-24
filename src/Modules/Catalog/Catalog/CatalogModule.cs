@@ -1,7 +1,13 @@
 ﻿
+
+using Catalog.Data.Seed;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Data;
+using Shared.Data.Interceptors;
+using Shared.Data.Seed;
 
 namespace Catalog;
 
@@ -9,15 +15,32 @@ public static class CatalogModule
 {
     public static IServiceCollection AddCatalogModule(this IServiceCollection services, IConfiguration configuration)
     {
-        // Register Catalog module services here
+        // Add services to the container.
+        // Api Endpoint services
+        // Application Use Case services
 
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
+        // Data - Infrastructure services
+        var connectionString = configuration.GetConnectionString("Database");
 
+        services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
+        services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
+        services.AddDbContext<CatalogDbContext>((sp,options) =>
+           {
+               options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
+               options.UseNpgsql(connectionString);
+           });
+        services.AddScoped<IDataSeeder, CatalogDataSeeder>();
         return services;
     }
 
     public static IApplicationBuilder UseCatalogModule(this IApplicationBuilder app)
     {
         // Configure Catalog module middleware here
+
+        app.UseMigration<CatalogDbContext>();
+        //InitialiseDatabaseAsync(app).GetAwaiter().GetResult();
         return app;
     }
+
 }
