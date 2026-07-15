@@ -1,0 +1,32 @@
+﻿
+
+
+using MassTransit;
+using Shared.Messaging.Events;
+
+namespace Catalog.Products.EventHandlers;
+
+public class ProductPriceChangedEventHandler
+    (IBus bus,ILogger<ProductPriceChangedEventHandler> logger)
+    : INotificationHandler<ProductPriceChangeEvent>
+{
+    public async Task Handle(ProductPriceChangeEvent notification, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Domain Event Handled:{DomainEvent}", notification.GetType().Name);
+      
+
+        //TODO: publish product price changed integration event for update basket prices
+
+        var integrationEvent = new ProductPriceChangedIntegrationEvent
+        {
+            ProductId = notification.Product.Id,
+            Name = notification.Product.Name,
+            Category = notification.Product.Category,
+            Description = notification.Product.Description,
+            ImageFile = notification.Product.ImageFile,
+            Price = notification.Product.Price
+
+        };
+        await bus.Publish(integrationEvent,cancellationToken );
+    }
+}
